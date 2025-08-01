@@ -89,47 +89,22 @@ public:
 	}
 
 	bool RemoveFromFormList(const std::string& Key, std::vector<LocalForm>& fromlist, RE::FormID formID) {
-		auto it = std::remove_if(fromlist.begin(), fromlist.end(),
-			[&](LocalForm& x) { return x == formID; });
+		auto it = std::find(fromlist.begin(), fromlist.end(), formID);
 
-		if (formID >= 0xFF000000) {
-			auto content = GetKey(Key);
-			std::string e = std::format("0x{:X}~", it->localID);
+		auto content = GetKey(Key);
+		std::vector<std::string> items;
+		boost::split(items, content, boost::is_any_of(","));
+		std::string e = std::format("0x{:X}", it->localID);
+		std::string content_ = "";
 
-			auto idx = content.find(e);
-			auto size = e.size();
-			if (idx != std::string::npos) {
-				if (idx + e.size() < content.size() && content.at(idx + e.size()) == ',') size++;
-				content.erase(idx, size);
-
-				Modify(Key, content);
-
-				fromlist.erase(it);
-			}
-			else {
-				logger::error("Trying to remove non-existent form {}", e);
-				return false;
-			}
+		for (auto&& item : items) {
+			if (item.contains(e)) continue;
+			content_ += item + ",";
 		}
-		else {
-			auto content = GetKey(Key);
-			std::string e = std::format("0x{:X}~{}", it->localID, it->modname);
+		content_.pop_back(); //Remove trailing ','
 
-			auto idx = content.find(e);
-			auto size = e.size();
-			if (idx != std::string::npos) {
-				if (idx + e.size() < content.size() && content.at(idx + e.size()) == ',') size++;
-				content.erase(idx, size);
-
-				Modify(Key, content);
-
-				fromlist.erase(it);
-			}
-			else {
-				logger::error("Trying to remove non-existent form {}", e);
-				return false;
-			}
-		}
+		Modify(Key, content_);
+		fromlist.erase(it);
 
 		return true;
 	}
