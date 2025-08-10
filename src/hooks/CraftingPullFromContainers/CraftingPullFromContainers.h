@@ -11,6 +11,7 @@ public:
     static void InstallLate();
     static float range;
     static bool IgnoreOwnership;
+    static bool IncludeMerchantChest;
     static std::vector<LocalForm> permaLinks;
 
 //protected:

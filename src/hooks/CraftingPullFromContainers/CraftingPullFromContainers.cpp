@@ -16,6 +16,7 @@ std::unordered_map<RE::TESBoundObject*, RE::InventoryEntryData*> CraftingPullFro
 std::vector<LocalForm> CraftingPullFromContainers::permaLinks;
 float CraftingPullFromContainers::range = 800.f;
 bool CraftingPullFromContainers::IgnoreOwnership = false;
+bool CraftingPullFromContainers::IncludeMerchantChest = false;
 
 //bool GottenItemCounts = false;
 
@@ -51,7 +52,7 @@ static bool CheckRef(RE::TESObjectREFR* ref) {
 		return false;
 		};
 
-	return ref && ref->GetBaseObject()->Is(RE::FormType::Container) && (ref->IsAnOwner(RE::PlayerCharacter::GetSingleton(), true, false) || CraftingPullFromContainers::IgnoreOwnership) && (!IsMerchantChest(ref) || CraftingPullFromContainers::IgnoreOwnership);
+	return ref && ref->GetBaseObject()->Is(RE::FormType::Container) && (ref->IsAnOwner(RE::PlayerCharacter::GetSingleton(), true, false) || CraftingPullFromContainers::IgnoreOwnership) && (!IsMerchantChest(ref) || CraftingPullFromContainers::IncludeMerchantChest);
 }
 
 void CraftingPullFromContainers::Install()
@@ -74,14 +75,16 @@ void CraftingPullFromContainers::InstallLate() {
 
 	cfg.HasKey("Range", "800");
 	cfg.HasKey("IgnoreOwnership", "false");
+	cfg.HasKey("IncludeMerchantChest", "false");
 	cfg.HasKey("PermaLinks", "");
 
 	range = std::stof(cfg.GetKey("Range"));
 	IgnoreOwnership = cfg.GetKey("IgnoreOwnership").contains("true");
+	IncludeMerchantChest = cfg.GetKey("IncludeMerchantChest").contains("true");
 
 	cfg.GetFormList("PermaLinks", permaLinks);
 
-	logger::info("[LoadConfig] Range:{}  bIgnoreOwnership:{}  permaLinksCount:{}", range, IgnoreOwnership, permaLinks.size());
+	logger::info("[LoadConfig] Range:{}  bIncludeMerchantChest:{}  bIgnoreOwnership:{}  permaLinksCount:{}", range, IncludeMerchantChest, IgnoreOwnership, permaLinks.size());
 }
 
 int CraftingPullFromContainers::GetContainerItemCount(RE::TESObjectREFR* cont, bool bUseMechant, bool bUnkTrue)
@@ -170,8 +173,8 @@ RE::InventoryEntryData* CraftingPullFromContainers::GetInventoryItemEntryAtIdx(R
 		if (idx - totalCumulation <= it.itemCount) {
 			auto* invEntry = _GetInventoryItemEntryAtIdx(it.cont.get().get(), idx - totalCumulation, false);
 			if (invEntry == nullptr) return invEntry;
-			if ((invEntry->GetObject()->IsWeapon() || invEntry->GetObject()->IsArmor()) && it.cont.get().get() != RE::PlayerCharacter::GetSingleton()) return nullptr;
-			if (!invEntry->IsOwnedBy(RE::PlayerCharacter::GetSingleton()) && !IgnoreOwnership) return nullptr;
+			else if ((invEntry->GetObject()->IsWeapon() || invEntry->GetObject()->IsArmor()) && it.cont.get().get() != RE::PlayerCharacter::GetSingleton()) return nullptr;
+			else if (!invEntry->IsOwnedBy(RE::PlayerCharacter::GetSingleton()) && !it.cont.get().get()->IsPlayerRef() && !IgnoreOwnership) return nullptr;
 
 			auto obj = invEntry->GetObject();
 
